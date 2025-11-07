@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Body Composition Analyzer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      width: 90%;
+      max-width: 600px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+    button:hover {
+      background: #1e40af;
+    }
+    .result {
+      margin-top: 20px;
+    }
+    .bar {
+      height: 10px;
+      border-radius: 5px;
+      background: #e5e7eb;
+      margin-top: 5px;
+      margin-bottom: 15px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 10px;
+      border-radius: 5px;
+    }
+    .status {
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Body Composition Analyzer</h1>
+  <div class="grid">
+    <input type="number" id="weight" placeholder="Weight (kg)">
+    <input type="number" id="height" placeholder="Height (cm)">
+    <input type="number" id="visceralFat" placeholder="Visceral Fat %">
+    <input type="number" id="muscleMass" placeholder="Muscle Mass (kg)">
+    <input type="number" id="boneMass" placeholder="Bone Mass (kg)">
+    <input type="number" id="bmr" placeholder="BMR (kcal)">
+    <input type="number" id="protein" placeholder="Protein %">
+  </div>
+  <div style="text-align:center;">
+    <button onclick="analyze()">Analyze</button>
+  </div>
+
+  <div id="results" class="result"></div>
+  <canvas id="chart" style="margin-top:30px;"></canvas>
+</div>
+
+<script>
+function analyzeValue(value, low, high) {
+  if (value < low) return { status: 'Low', color: '#60a5fa', percent: 33 };
+  if (value > high) return { status: 'High', color: '#f87171', percent: 100 };
+  return { status: 'Normal', color: '#34d399', percent: 66 };
+}
+
+function analyze() {
+  const weight = parseFloat(document.getElementById('weight').value);
+  const height = parseFloat(document.getElementById('height').value);
+  const visceralFat = parseFloat(document.getElementById('visceralFat').value);
+  const muscleMass = parseFloat(document.getElementById('muscleMass').value);
+  const boneMass = parseFloat(document.getElementById('boneMass').value);
+  const bmr = parseFloat(document.getElementById('bmr').value);
+  const protein = parseFloat(document.getElementById('protein').value);
+
+  if (!weight || !height) return alert('Please enter weight and height.');
+
+  const bmi = (weight / ((height / 100) ** 2)).toFixed(1);
+
+  const analysis = {
+    BMI: analyzeValue(bmi, 18.5, 24.9),
+    'Visceral Fat %': analyzeValue(visceralFat, 1, 12),
+    'Muscle Mass': analyzeValue(muscleMass, 30, 40),
+    'Bone Mass': analyzeValue(boneMass, 2, 4),
+    'BMR': analyzeValue(bmr, 1200, 2000),
+    'Protein %': analyzeValue(protein, 16, 20)
+  };
+
+  const container = document.getElementById('results');
+  container.innerHTML = `<h3>Results Summary</h3>`;
+  container.innerHTML += `<p><b>Weight:</b> ${weight} kg | <b>Height:</b> ${height} cm</p>`;
+  container.innerHTML += `<p><b>BMI:</b> ${bmi}</p>`;
+
+  for (let key in analysis) {
+    const { status, color, percent } = analysis[key];
+    container.innerHTML += `
+      <div>
+        <span>${key}: <b>${status}</b></span>
+        <div class="bar"><div class="bar-fill" style="width:${percent}%; background:${color};"></div></div>
+      </div>
+    `;
+  }
+
+  drawChart(analysis);
+}
+
+function drawChart(analysis) {
+  const ctx = document.getElementById('chart').getContext('2d');
+  if (window.chartInstance) window.chartInstance.destroy();
+  const labels = Object.keys(analysis);
+  const values = labels.map(k => analysis[k].percent);
+  const colors = labels.map(k => analysis[k].color);
+
+  window.chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Wellness Score (%)',
+        data: values,
+        backgroundColor: colors
+      }]
+    },
+    options: {
+      scales: {
+        y: { beginAtZero: true, max: 100 }
+      },
+      plugins: {
+        legend: { display: false },
+        title: { display: true, text: 'Overall Body Composition Overview' }
+      }
+    }
+  });
+}
+</script>
+
+</body>
+</html>
